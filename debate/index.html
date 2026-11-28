@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>言論バトル</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<style>
+/* VOICE: 公民館の討論大会。熱いが、言葉は読みやすく
+   IDEA: 左右の演台と、真ん中の持ち時間ランプがある討論の舞台
+   PICTURE: 赤(賛成)と青(反対)の演台、観客ゲージ、話した言葉が出る黒板
+   COLOUR and TYPE: 墨色の講堂、赤と青の立場色、金のアクセント / DotGothic16 + Zen Kaku Gothic New
+   LAYOUT: 縦1列。舞台→黒板→操作ボタン */
+:root{--bg:#1b130e;--ink:#fff7e8;--gold:#ffc83d;--pro:#d8432b;--con:#3f7fd6;--wood:#3a2414;--line:#5a3a22}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+.hide{display:none!important}
+h1{margin:6px 0 2px;font-family:"DotGothic16",monospace;font-weight:400;font-size:46px;line-height:1.05;text-align:center;color:var(--gold);text-shadow:0 4px 0 var(--pro)}
+h2{margin:4px 0 10px;font-family:"DotGothic16",monospace;font-weight:400;font-size:26px;color:var(--gold)}
+h3{margin:14px 0 6px;font-size:16px;color:var(--gold)}
+.sub{text-align:center;opacity:.85;margin:0 0 16px}
+.note{font-size:13px;opacity:.78;line-height:1.55}
+.btn{display:block;width:100%;min-height:52px;margin:10px 0;border:none;border-radius:12px;background:var(--gold);color:#3a2414;font:inherit;font-size:18px;font-weight:700}
+.btn.sec{background:#5a4030;color:var(--ink)}.btn.pro{background:var(--pro);color:#fff}.btn.con{background:var(--con);color:#fff}
+.btn:active{transform:translateY(2px)}.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.tg{flex:1 1 auto;min-height:46px;padding:8px 12px;border-radius:999px;border:2px solid #8a7462;background:transparent;color:var(--ink);font:inherit;font-size:15px}
+.tg.on{border-color:var(--gold);background:var(--gold);color:#3a2414;font-weight:700}
+.topic{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--wood);color:var(--ink);font:inherit;font-size:16px}
+.topic.on{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid #8a7462;background:var(--wood);color:var(--ink)}
+details{background:var(--wood);border-radius:10px;padding:8px 12px;margin:10px 0}summary{font-weight:700;color:var(--gold);min-height:32px}
+/* 舞台 */
+.stage{position:relative;background:linear-gradient(#24170f,#3a2617);border-radius:14px;padding:12px 10px 0;overflow:hidden;border:2px solid var(--line)}
+.topicbar{font-size:15px;text-align:center;font-weight:700;margin-bottom:6px}
+.roundbar{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
+.rdot{font-family:"DotGothic16",monospace;font-size:13px;padding:2px 8px;border-radius:6px;background:#2b1a10;opacity:.55}.rdot.on{background:var(--gold);color:#3a2414;opacity:1}.rdot.done{opacity:.9}
+.podiums{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px}
+.pod{text-align:center;padding-bottom:0}
+.who{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score{font-family:"DotGothic16",monospace;font-size:30px;line-height:1.1}
+.desk{height:46px;border-radius:8px 8px 0 0;margin-top:4px;display:flex;align-items:center;justify-content:center;font-family:"DotGothic16",monospace;font-size:18px;color:#fff}
+.pod.pro .desk{background:var(--pro)}.pod.con .desk{background:var(--con)}
+.pod.talking .desk{box-shadow:0 0 0 3px var(--gold),0 0 18px rgba(255,200,61,.6)}
+.timer{width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"DotGothic16",monospace;font-size:30px;background:conic-gradient(var(--gold) var(--p,100%),#2b1a10 0);margin-bottom:8px}
+.timer span{width:70px;height:70px;border-radius:50%;background:#1b130e;display:flex;align-items:center;justify-content:center}
+.crowd{margin:10px -10px 0;padding:8px 12px;background:#120b06;display:flex;align-items:center;gap:10px}
+.crowd b{font-size:13px;white-space:nowrap}
+.gauge{flex:1;height:14px;border-radius:7px;background:#2b1a10;overflow:hidden}.gauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#ff8a3d);transition:width .3s}
+.react{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-family:"DotGothic16",monospace;font-size:30px;color:var(--gold);text-shadow:0 3px 0 #1a0f08;pointer-events:none;opacity:0}
+.react.show{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+.board{margin-top:12px;min-height:130px;max-height:34vh;overflow-y:auto;background:#1f3a2a;border:6px solid #5a3a22;border-radius:8px;padding:10px 12px;font-size:17px;line-height:1.7;color:#f2f7ef}
+.board .interim{opacity:.6}.board .mark{background:rgba(255,200,61,.3);border-radius:3px}
+.hint{font-size:14px;background:#2b1a10;border-left:4px solid var(--gold);padding:8px 10px;border-radius:6px;margin-top:10px}
+.big{font-family:"DotGothic16",monospace;font-size:40px;text-align:center;color:var(--gold);text-shadow:0 4px 0 #1a0f08;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+th.pro{color:#ff8c7a}th.con{color:#8fc2ff}
+.bar{height:8px;border-radius:4px;background:#2b1a10;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%}
+.tips li{margin:4px 0}
+.log{font-size:14px;margin:6px 0;padding:8px 10px;border-radius:8px;background:#2b1a10}.log b{display:block;font-size:13px}
+@media (prefers-reduced-motion:reduce){.react.show{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="home">
+  <h1>言論バトル</h1>
+  <p class="sub">話して、理由を言って、言い返せ。<br>言葉で勝負する討論ゲーム</p>
+  <button class="btn" data-go="cpu">CPUと対戦</button>
+  <button class="btn sec" data-go="two">2人で対戦(スマホを交代で使う)</button>
+  <details><summary>遊び方</summary>
+    <p>議題について賛成側と反対側に分かれ、3ラウンド話します。</p>
+    <ol><li><b>立論</b>: 自分の意見と理由を言う</li><li><b>反論</b>: 相手の意見に言い返す</li><li><b>まとめ</b>: 最後にもう一度主張する</li></ol>
+    <p>「なぜなら」「例えば」で理由を言う、「まず」「次に」で順番に話す、「確かに〜。しかし〜」で相手の言葉を拾って返すと点が上がります。「えーと」「あの」が多いと点が下がります。</p>
+    <p class="note">マイクが使えないときは「文字で入力」でも遊べます。採点はAIではなく、使った言葉や話した量で決めるルール採点です。</p>
+  </details>
+  <p class="note" id="micInfo"></p>
+  <p class="note"><a href="../" style="color:var(--gold)">← AIX GAMES トップへ</a></p>
+</section>
+
+<section id="setup" class="hide">
+  <h2 id="setupTitle">対戦の準備</h2>
+  <h3>議題をえらぶ</h3>
+  <div id="topics"></div>
+  <input type="text" id="customTopic" maxlength="40" placeholder="自分で議題を入れる(例: 給食は毎日ごはんがよい)">
+  <p class="note">「〜がよい」「〜すべきだ」の形で書くと、賛成・反対に分かれやすくなります。</p>
+  <div id="sideBox"><h3>あなたの立場</h3><div class="row"><button class="tg on" data-side="pro">賛成</button><button class="tg" data-side="con">反対</button></div></div>
+  <div id="nameBox" class="hide"><h3>名前(なくてもOK)</h3><input type="text" id="namePro" maxlength="8" placeholder="賛成側の名前"><div style="height:8px"></div><input type="text" id="nameCon" maxlength="8" placeholder="反対側の名前"></div>
+  <h3>1回に話す時間</h3><div class="row"><button class="tg" data-time="30">30秒</button><button class="tg on" data-time="45">45秒</button><button class="tg" data-time="60">60秒</button></div>
+  <div id="levelBox"><h3>CPUの強さ</h3><div class="row"><button class="tg" data-level="1">やさしい</button><button class="tg on" data-level="2">ふつう</button><button class="tg" data-level="3">つよい</button></div></div>
+  <button class="btn" id="startBtn">討論スタート</button>
+  <button class="btn sec" data-go="home">もどる</button>
+</section>
+
+<section id="play" class="hide">
+  <div class="stage">
+    <div class="topicbar" id="topicLabel"></div>
+    <div class="roundbar" id="roundBar"></div>
+    <div class="podiums">
+      <div class="pod pro" id="podPro"><div class="who" id="whoPro">賛成</div><div class="score" id="scPro">0</div><div class="desk">賛成</div></div>
+      <div class="timer" id="timer"><span id="timerNum">45</span></div>
+      <div class="pod con" id="podCon"><div class="who" id="whoCon">反対</div><div class="score" id="scCon">0</div><div class="desk">反対</div></div>
+    </div>
+    <div class="crowd"><b>観客</b><div class="gauge"><i id="gauge"></i></div></div>
+    <div class="react" id="react"></div>
+  </div>
+  <div class="hint" id="hint"></div>
+  <div class="board" id="board" aria-live="polite"></div>
+  <textarea id="typeBox" class="hide" rows="4" placeholder="ここに話す内容を入力"></textarea>
+  <div id="ctrl"></div>
+  <p class="note" id="micMsg"></p>
+</section>
+
+<section id="handoff" class="hide">
+  <h2>交代</h2>
+  <p class="big" id="handName"></p>
+  <p class="sub" id="handText"></p>
+  <button class="btn" id="handReady">準備OK</button>
+</section>
+
+<section id="result" class="hide">
+  <h2>結果</h2>
+  <div class="big" id="winner"></div>
+  <p class="sub" id="resTopic"></p>
+  <table id="resTable"></table>
+  <h3>上達のコツ</h3>
+  <ul class="tips" id="tips"></ul>
+  <details><summary>全部の発言を見る</summary><div id="logs"></div></details>
+  <button class="btn" id="againBtn">同じ議題でもう一度</button>
+  <button class="btn sec" data-go="home">トップへ</button>
+</section>
+
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const TTS=window.speechSynthesis;
+
+/* ---------- 議題とCPUの台本 ----------
+ 各議題: t=議題文, pro/con: o=立論 r=反論 c=まとめ。台本に作り話の統計は入れない */
+const TOPICS=[
+ {t:'給食にデザートは毎日あったほうがよい',
+  pro:{o:'私は賛成です。理由は二つあります。まず、デザートがあると給食が楽しみになり、残さず食べる人が増えるからです。次に、果物のデザートならビタミンもとれるからです。だから毎日あったほうがよいと考えます。',
+       r:'しかし、楽しみがあることは大切です。確かに費用はかかりますが、果物なら高くありません。例えば旬のみかんなら手軽に出せます。',
+       c:'最後にまとめます。デザートは楽しみと栄養の両方につながります。つまり、毎日の給食を前向きにしてくれるのです。以上の理由から賛成です。'},
+  con:{o:'私は反対です。まず、毎日デザートを出すと費用がかかり、その分おかずが減るかもしれないからです。次に、甘い物を毎日とると、甘い物に慣れてしまうからです。だから毎日は必要ないと考えます。',
+       r:'しかし、楽しみは他の方法でも作れます。確かにデザートはうれしいですが、一方で特別な日に出すほうが、ありがたみが増します。',
+       c:'最後にまとめます。大切なのはおかずの栄養と、甘い物を食べすぎないことです。つまり、デザートは特別な日だけで十分です。以上の理由から反対です。'}},
+ {t:'小学生に宿題は必要だ',
+  pro:{o:'私は賛成です。理由は二つあります。まず、宿題で習ったことを復習すると、忘れにくくなるからです。次に、毎日少しずつ机に向かう習慣がつくからです。だから宿題は必要だと考えます。',
+       r:'しかし、遊ぶ時間と宿題は両立できます。確かに量が多いと大変ですが、例えば十五分で終わる量にすれば問題ありません。',
+       c:'最後にまとめます。宿題は復習と習慣づくりに役立ちます。つまり、量を工夫すれば良い点の方が大きいのです。以上の理由から賛成です。'},
+  con:{o:'私は反対です。まず、放課後は遊びや習い事など、学校ではできない経験をする時間だからです。次に、家で教えてくれる人がいるかどうかで差が出てしまうからです。だから宿題は必要ないと考えます。',
+       r:'しかし、復習は授業の中でもできます。確かに習慣は大切ですが、一方で読書や手伝いでも習慣は身につきます。',
+       c:'最後にまとめます。放課後の時間は子どもの成長にとって大切です。つまり、学びは学校で、家では体験を、という分け方がよいのです。以上の理由から反対です。'}},
+ {t:'夏休みは今より長くするべきだ',
+  pro:{o:'私は賛成です。まず、暑い時期に学校へ通うのは体の負担が大きいからです。次に、長い休みがあれば、旅行や自由研究など、じっくり取り組めることが増えるからです。だから長くするべきだと考えます。',
+       r:'しかし、勉強の遅れは工夫で防げます。確かに授業日数は大切ですが、例えば春休みを短くして調整することもできます。',
+       c:'最後にまとめます。暑さから体を守り、じっくり体験する時間を作れます。つまり、長い夏休みは心と体の両方に良いのです。以上の理由から賛成です。'},
+  con:{o:'私は反対です。まず、休みが長いと、習ったことを忘れてしまうからです。次に、共働きの家では、長い休みの間の子どもの居場所に困るからです。だから今のままがよいと考えます。',
+       r:'しかし、暑さ対策は教室の冷房などでもできます。確かに休みは楽しいですが、一方で生活のリズムが崩れやすくなります。',
+       c:'最後にまとめます。学びを忘れないことと、家庭の負担を考えることが大切です。つまり、今の長さがちょうどよいのです。以上の理由から反対です。'}},
+ {t:'中学生になったらスマホを持つべきだ',
+  pro:{o:'私は賛成です。まず、部活や塾で帰りが遅くなったとき、家族とすぐ連絡が取れるからです。次に、調べ物や地図など、生活に役立つ使い方を学べるからです。だから持つべきだと考えます。',
+       r:'しかし、使いすぎは家のルールで防げます。確かに心配な面もありますが、例えば使う時間を家族で決めれば安心です。',
+       c:'最後にまとめます。スマホは安全のための連絡と、上手な使い方を学ぶ道具になります。つまり、早めにルールと一緒に持つのがよいのです。以上の理由から賛成です。'},
+  con:{o:'私は反対です。まず、ゲームや動画に時間を使いすぎて、勉強や睡眠が減るおそれがあるからです。次に、知らない人とのトラブルに巻き込まれる心配があるからです。だから急いで持つ必要はないと考えます。',
+       r:'しかし、連絡だけなら通話だけの携帯電話でもできます。確かに便利ですが、一方で使い方を決めても守るのは簡単ではありません。',
+       c:'最後にまとめます。大切なのは勉強や睡眠の時間と、安全を守ることです。つまり、持つのは高校生からでも遅くありません。以上の理由から反対です。'}},
+ {t:'学校の制服は必要だ',
+  pro:{o:'私は賛成です。まず、毎朝着る服に迷わなくてよいからです。次に、みんな同じ服なので、服の値段や流行の違いで差が出にくいからです。だから制服は必要だと考えます。',
+       r:'しかし、個性は服以外でも出せます。確かに値段は気になりますが、例えばおさがりを譲り合う仕組みを作れば負担は減ります。',
+       c:'最後にまとめます。制服は朝の準備を楽にし、みんなが同じ立場で過ごせるようにします。つまり、学校生活の土台になるのです。以上の理由から賛成です。'},
+  con:{o:'私は反対です。まず、制服は値段が高く、成長に合わせて買い替えると負担が大きいからです。次に、暑さ寒さに合わせて服を選べないからです。だから必要ないと考えます。',
+       r:'しかし、服選びに迷わない工夫は私服でもできます。確かに差が出る心配はありますが、一方で私服なら洗いやすい服を選べます。',
+       c:'最後にまとめます。大切なのは家計の負担と、気温に合わせた体調管理です。つまり、私服の方が今の生活に合っています。以上の理由から反対です。'}},
+ {t:'運動会は毎年やるべきだ',
+  pro:{o:'私は賛成です。まず、運動会はクラスみんなで一つの目標に向かう大切な行事だからです。次に、家族が子どもの成長を見られる機会になるからです。だから毎年やるべきだと考えます。',
+       r:'しかし、練習の負担は内容を工夫すれば減らせます。確かに大変な面もありますが、例えば種目を減らして短い時間で行う方法もあります。',
+       c:'最後にまとめます。運動会は仲間との協力と、家族の応援がそろう場です。つまり、毎年の思い出づくりとして続けるべきです。以上の理由から賛成です。'},
+  con:{o:'私は反対です。まず、練習に多くの授業時間を使ってしまうからです。次に、運動が苦手な人にとっては、みんなの前で比べられるのがつらいからです。だから毎年でなくてもよいと考えます。',
+       r:'しかし、協力する経験は他の行事でもできます。確かに家族は楽しみにしていますが、一方で暑い時期の開催は体への負担も心配です。',
+       c:'最後にまとめます。大切なのは授業の時間と、全員が安心して参加できることです。つまり、二年に一度など形を変えるのがよいのです。以上の理由から反対です。'}},
+ {t:'紙の本は電子書籍よりよい',
+  pro:{o:'私は賛成です。まず、紙の本はページをめくる感覚があり、内容が頭に残りやすいと感じるからです。次に、電池が切れる心配がなく、目も疲れにくいからです。だから紙の本の方がよいと考えます。',
+       r:'しかし、持ち運びは文庫本なら気になりません。確かに電子書籍は便利ですが、例えば読み終えた本を友だちに貸せるのは紙だけの良さです。',
+       c:'最後にまとめます。紙の本は記憶に残り、人と分け合える本です。つまり、読書の楽しさを一番味わえるのです。以上の理由から賛成です。'},
+  con:{o:'私は反対です。まず、電子書籍は何百冊でもスマホ一つで持ち運べるからです。次に、文字を大きくできるので、目の悪い人でも読みやすいからです。だから電子書籍の方がよいと考えます。',
+       r:'しかし、目の疲れは画面の明るさで調整できます。確かに紙の手ざわりは良いですが、一方で本棚の場所を取らないのは大きな利点です。',
+       c:'最後にまとめます。電子書籍は持ち運びやすく、誰にでも読みやすい形にできます。つまり、これからの読書に合っているのです。以上の理由から反対です。'}},
+ {t:'ペットを飼うなら犬より猫がよい',
+  pro:{o:'私は賛成です。まず、猫は散歩が必要ないので、忙しい家でも飼いやすいからです。次に、鳴き声が小さく、集合住宅でも周りに迷惑をかけにくいからです。だから猫の方がよいと考えます。',
+       r:'しかし、猫も遊ぶ時間を作ればよくなつきます。確かに犬は一緒に散歩できますが、例えばお年寄りの家では散歩が負担になることもあります。',
+       c:'最後にまとめます。猫は手間が少なく、どんな家でも暮らしやすい相棒です。つまり、多くの家庭に向いているのです。以上の理由から賛成です。'},
+  con:{o:'私は反対です。まず、犬は散歩を通して、飼い主も一緒に体を動かせるからです。次に、しつけをすると気持ちが通じ合い、家族の一員になってくれるからです。だから犬の方がよいと考えます。',
+       r:'しかし、散歩は負担ではなく楽しみにもなります。確かに猫は手間が少ないですが、一方で犬とは一緒に出かける思い出が作れます。',
+       c:'最後にまとめます。犬は健康づくりと、心の通い合いを与えてくれます。つまり、一緒に生きる喜びが大きいのです。以上の理由から反対です。'}}
+];
+function genericScript(t){
+  return{pro:{o:'私は「'+t+'」に賛成です。理由は二つあります。まず、取り入れることで、新しい良い変化が生まれるからです。次に、困っている人の助けになる面があるからです。だから賛成だと考えます。',
+      r:'しかし、心配な点は工夫で減らせます。確かに反対の意見にも一理ありますが、例えば少しずつ試してみる方法もあります。',
+      c:'最後にまとめます。良い変化と、人の助けになる点が大きいです。つまり、前向きに取り入れるべきなのです。以上の理由から賛成です。'},
+    con:{o:'私は「'+t+'」に反対です。まず、始めるには時間や手間がかかるからです。次に、そのことで困る人が出てしまうおそれがあるからです。だから慎重に考えるべきです。',
+      r:'しかし、良い面ばかりではありません。確かに便利になることもありますが、一方で今のやり方で満足している人もいます。',
+      c:'最後にまとめます。大切なのは、手間と、困る人がいないかを考えることです。つまり、今は急いで変える必要はないのです。以上の理由から反対です。'}};
+}
+
+/* ---------- 採点(ルール採点。将来AI判定に差し替えられるよう独立させる) ---------- */
+const MARK={
+  ground:['なぜなら','理由は','理由が','例えば','たとえば','実際に','具体的','経験','によると','というのも','からです','ためです'],
+  struct:['まず','最初に','次に','二つ目','2つ目','最後に','結論','つまり','以上','だから','したがって','まとめ'],
+  rebut:['しかし','でも','一方で','一方','とはいえ','確かに','たしかに','反論','おっしゃ','言いましたが','言っていましたが','とのことですが'],
+  filler:['えーと','えっと','えー','あのー','あの','なんか','まあ','うーん','そのー']
+};
+const CATS=[['amount','話す量'],['ground','根拠'],['struct','構成'],['rebut','反論'],['clear','聞きやすさ'],['time','時間配分']];
+const count=(text,list)=>{let n=0;for(const w of list){let i=0;while((i=text.indexOf(w,i))>=0){n++;i+=w.length;}}return n;};
+const STOP=new Set(['私','賛成','反対','理由','最後','まとめ','以上','意見','考え','相手','先ほど','一方','確か','実際','具体的','次','最初','結論']);
+function contentWords(text){const m=text.match(/[一-龠々ァ-ヶー]{2,}/g)||[];return m.filter(w=>!STOP.has(w));}
+function scoreSpeech(text,sec,limit,round,oppText){
+  const t=text.replace(/\s/g,''),chars=t.length,s={};
+  s.amount=Math.min(100,Math.round(chars/(limit*4.5)*100));
+  s.ground=Math.min(100,count(t,MARK.ground)*30+((t.match(/[0-9０-９]+/g)||[]).length?10:0));
+  s.struct=Math.min(100,count(t,MARK.struct)*25+(round===1&&/賛成|反対/.test(t)?20:0));
+  if(round>=2){const ow=new Set(contentWords(oppText||'')),hit=[...new Set(contentWords(t))].filter(w=>ow.has(w));s.rebut=Math.min(100,count(t,MARK.rebut)*25+hit.length*15);s.rebutHit=hit.slice(0,3);}
+  const f=count(t,MARK.filler);s.clear=chars<15?20:Math.max(0,100-f*15);s.fillers=f;
+  const u=Math.min(1,sec/limit);s.time=u>=0.6?100:Math.round(u/0.6*100);
+  const keys=CATS.map(c=>c[0]).filter(k=>s[k]!=null);s.total=Math.round(keys.reduce((a,k)=>a+s[k],0)/keys.length);
+  return s;
+}
+
+/* ---------- 状態 ---------- */
+const S={mode:'cpu',topic:0,custom:'',side:'pro',time:45,level:2,names:{pro:'賛成',con:'反対'}};
+let B=null; // バトル中の状態
+const ROUNDS=['立論','反論','まとめ'];
+const HINTS=['自分の意見と理由を言おう。「理由は二つあります。まず…次に…」の形がおすすめ','相手の言葉を1つ拾って「確かに〜ですが、しかし〜」と返そう','「最後にまとめます。つまり〜。以上の理由から〜です」で締めよう'];
+
+function show(id){for(const k of ['home','setup','play','handoff','result'])$(k).classList.toggle('hide',k!==id);window.scrollTo(0,0);}
+function topicText(){return S.custom.trim()||TOPICS[S.topic].t;}
+function scriptFor(side){const tp=S.custom.trim()?genericScript(S.custom.trim()):TOPICS[S.topic];return tp[side];}
+
+function renderSetup(){
+  $('setupTitle').textContent=S.mode==='cpu'?'CPU戦の準備':'2人対戦の準備';
+  $('topics').innerHTML=TOPICS.map((t,i)=>'<button class="topic'+(!S.custom.trim()&&S.topic===i?' on':'')+'" data-topic="'+i+'">'+esc(t.t)+'</button>').join('');
+  $('sideBox').classList.toggle('hide',S.mode!=='cpu');$('levelBox').classList.toggle('hide',S.mode!=='cpu');$('nameBox').classList.toggle('hide',S.mode!=='two');
+  for(const b of document.querySelectorAll('[data-side]'))b.classList.toggle('on',b.dataset.side===S.side);
+  for(const b of document.querySelectorAll('[data-time]'))b.classList.toggle('on',+b.dataset.time===S.time);
+  for(const b of document.querySelectorAll('[data-level]'))b.classList.toggle('on',+b.dataset.level===S.level);
+}
+
+/* ---------- バトル進行 ---------- */
+function startBattle(){
+  const cpuSide=S.mode==='cpu'?(S.side==='pro'?'con':'pro'):null;
+  S.names.pro=S.mode==='cpu'?(cpuSide==='pro'?'CPU':'あなた'):($('namePro').value.trim()||'賛成側');
+  S.names.con=S.mode==='cpu'?(cpuSide==='con'?'CPU':'あなた'):($('nameCon').value.trim()||'反対側');
+  B={cpuSide,turn:0,speeches:[],total:{pro:0,con:0},gauge:0};
+  $('topicLabel').textContent='議題: '+topicText();$('whoPro').textContent=S.names.pro;$('whoCon').textContent=S.names.con;
+  $('scPro').textContent='0';$('scCon').textContent='0';
+  show('play');nextTurn();
+}
+const turnInfo=i=>({round:Math.floor(i/2)+1,side:i%2===0?'pro':'con'});
+function lastText(side){for(let i=B.speeches.length-1;i>=0;i--)if(B.speeches[i].side===side)return B.speeches[i].text;return '';}
+function nextTurn(){
+  if(B.turn>=6){finish();return;}
+  const {round,side}=turnInfo(B.turn);
+  $('roundBar').innerHTML=ROUNDS.map((r,i)=>'<span class="rdot'+(i+1===round?' on':i+1<round?' done':'')+'">'+(i+1)+' '+r+'</span>').join('');
+  $('podPro').classList.toggle('talking',side==='pro');$('podCon').classList.toggle('talking',side==='con');
+  setTimer(S.time,S.time);$('board').innerHTML='';$('typeBox').classList.add('hide');$('typeBox').value='';$('micMsg').textContent='';
+  B.gauge=0;$('gauge').style.width='0%';
+  if(side===B.cpuSide){cpuTurn(round,side);return;}
+  if(S.mode==='two'&&B.turn>0){$('handName').textContent=S.names[side];$('handText').textContent='スマホを'+S.names[side]+'さんに渡してください。第'+round+'ラウンド「'+ROUNDS[round-1]+'」です。';show('handoff');return;}
+  humanTurn(round,side);
+}
+function humanTurn(round,side){
+  show('play');
+  $('hint').innerHTML='<b>'+esc(S.names[side])+'('+(side==='pro'?'賛成':'反対')+')の番</b> 第'+round+'ラウンド「'+ROUNDS[round-1]+'」<br>'+HINTS[round-1];
+  $('ctrl').innerHTML=(SR?'<button class="btn '+side+'" id="talkBtn">話し始める</button>':'')+
+    '<button class="btn sec" id="typeBtn">'+(SR?'文字で入力する':'文字で入力して始める')+'</button>';
+  if(!SR)$('micMsg').textContent='このブラウザは音声の聞き取りに対応していないため、文字で入力します。';
+  if($('talkBtn'))$('talkBtn').onclick=()=>beginSpeech(round,side,'voice');
+  $('typeBtn').onclick=()=>beginSpeech(round,side,'type');
+}
+
+/* 発言(声 or 文字) */
+let REC=null,TM=null;
+function setTimer(left,limit){$('timerNum').textContent=Math.ceil(left);$('timer').style.setProperty('--p',(left/limit*100)+'%');}
+function beginSpeech(round,side,how){
+  const cur={round,side,how,start:performance.now(),acc:'',interim:'',done:false,seen:{ground:0,struct:0,rebut:0}};B.cur=cur;
+  $('ctrl').innerHTML='<button class="btn sec" id="endBtn">話し終える</button>';$('endBtn').onclick=()=>endSpeech();
+  if(how==='type'){$('typeBox').classList.remove('hide');$('typeBox').focus();$('typeBox').oninput=()=>{cur.acc=$('typeBox').value;drawBoard();};}
+  else startRec();
+  clearInterval(TM);TM=setInterval(()=>{const left=S.time-(performance.now()-cur.start)/1000;setTimer(Math.max(0,left),S.time);if(left<=0)endSpeech();},200);
+}
+function startRec(){
+  const cur=B.cur;try{REC=new SR();}catch(e){REC=null;}
+  if(!REC){fallbackType('音声の聞き取りを開始できませんでした。文字で入力してください。');return;}
+  REC.lang='ja-JP';REC.continuous=true;REC.interimResults=true;
+  REC.onresult=e=>{let fin='',itm='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else itm+=r[0].transcript;}
+    if(fin)cur.acc+=fin;cur.interim=itm;drawBoard();};
+  REC.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){cur.micDenied=true;fallbackType('マイクが使えませんでした(許可されていないか、ほかのアプリが使用中)。文字で入力してください。');}};
+  REC.onend=()=>{if(cur.done||cur.micDenied||B.cur!==cur)return;
+    try{REC.start();}catch(e){$('micMsg').textContent='聞き取りが止まりました。';$('ctrl').insertAdjacentHTML('afterbegin','<button class="btn" id="resumeBtn">聞き取りを再開</button>');$('resumeBtn').onclick=()=>{$('resumeBtn').remove();startRec();};}};
+  try{REC.start();$('micMsg').textContent='聞き取り中… 話した言葉が黒板に出ます';}catch(e){fallbackType('音声の聞き取りを開始できませんでした。文字で入力してください。');}
+}
+function fallbackType(msg){const cur=B.cur;$('micMsg').textContent=msg;cur.how='type';$('typeBox').classList.remove('hide');$('typeBox').value=cur.acc;$('typeBox').oninput=()=>{cur.acc=$('typeBox').value;drawBoard();};}
+function stopRec(){if(REC){try{REC.onend=null;REC.stop();}catch(e){}REC=null;}}
+function markHTML(t){let h=esc(t);for(const w of [...MARK.ground,...MARK.struct,...MARK.rebut].sort((a,b)=>b.length-a.length))h=h.split(esc(w)).join('\u0001'+esc(w)+'\u0002');return h.replace(/\u0001/g,'<span class="mark">').replace(/\u0002/g,'</span>');}
+function drawBoard(){
+  const cur=B.cur;$('board').innerHTML=markHTML(cur.acc)+(cur.interim?'<span class="interim">'+esc(cur.interim)+'</span>':'');$('board').scrollTop=1e6;
+  const t=cur.acc+cur.interim;
+  for(const [k,lab] of [['ground','根拠!'],['struct','いい流れ!'],['rebut','反論!']]){const n=count(t,MARK[k]);if(n>cur.seen[k]){cur.seen[k]=n;bump(lab,18);}}
+  const len=t.replace(/\s/g,'').length;if(len>=(cur.lenStep||40)){cur.lenStep=(cur.lenStep||40)+40;bump('',6);}
+}
+function bump(label,amt){B.gauge=Math.min(100,B.gauge+amt);$('gauge').style.width=B.gauge+'%';if(label){const r=$('react');r.textContent=label;r.classList.remove('show');void r.offsetWidth;r.classList.add('show');}}
+function endSpeech(){
+  const cur=B.cur;if(!cur||cur.done)return;cur.done=true;clearInterval(TM);stopRec();
+  const sec=Math.min(S.time,(performance.now()-cur.start)/1000),text=(cur.acc+(cur.interim||'')).trim();
+  record(cur.round,cur.side,text,sec);
+}
+function record(round,side,text,sec){
+  const opp=lastText(side==='pro'?'con':'pro');
+  const sc=scoreSpeech(text,sec,S.time,round,opp);
+  B.speeches.push({round,side,text,sec,sc});B.total[side]+=sc.total;
+  $('sc'+(side==='pro'?'Pro':'Con')).textContent=B.total[side];
+  $('ctrl').innerHTML='<p class="hint">この発言: <b>'+sc.total+'点</b>(根拠'+sc.ground+'・構成'+sc.struct+(sc.rebut!=null?'・反論'+sc.rebut:'')+'・聞きやすさ'+sc.clear+')</p><button class="btn" id="nextBtn">'+(B.turn>=5?'結果を見る':'次へ')+'</button>';
+  $('nextBtn').onclick=()=>{B.turn++;nextTurn();};$('typeBox').classList.add('hide');
+}
+
+/* CPU */
+function pickWord(text){const ws=contentWords(text);if(!ws.length)return '';const cnt={};for(const w of ws)cnt[w]=(cnt[w]||0)+1;return ws.sort((a,b)=>cnt[b]-cnt[a]||b.length-a.length)[0];}
+function cpuText(round,side){
+  const sc=scriptFor(side);let t=[sc.o,sc.r,sc.c][round-1];const opp=lastText(side==='pro'?'con':'pro');
+  if(S.level===1){const parts=t.split('。').filter(Boolean);t='えーと、'+parts.slice(0,Math.max(2,parts.length-2)).join('。')+'。';}
+  if(round>=2&&S.level>=2){const w=pickWord(opp);if(w)t='先ほど「'+w+'」とおっしゃいましたが、'+t;}
+  if(S.level===3&&round===2)t+='具体的に考えてみてください。実際に自分の身の回りで起きたらと想像すると、なぜなら、という理由がはっきり見えてきます。';
+  return t;
+}
+function cpuTurn(round,side){
+  show('play');const text=cpuText(round,side);
+  $('hint').innerHTML='<b>CPU('+(side==='pro'?'賛成':'反対')+')の番</b> 第'+round+'ラウンド「'+ROUNDS[round-1]+'」';
+  $('ctrl').innerHTML='<button class="btn '+side+'" id="cpuBtn">CPUの話を聞く</button><button class="btn sec" id="cpuSkip">文字だけで読む</button>';
+  const run=speak=>{
+    $('ctrl').innerHTML='<button class="btn sec" id="cpuEnd">読み終わったら次へ</button>';
+    const cur={round,side,acc:'',interim:'',seen:{ground:0,struct:0,rebut:0},done:false};B.cur=cur;
+    const sec=Math.min(S.time,text.length/6);let i=0;const step=Math.max(1,Math.round(text.length/(sec*10)));
+    clearInterval(TM);const t0=performance.now();
+    TM=setInterval(()=>{i=Math.min(text.length,i+step);cur.acc=text.slice(0,i);drawBoard();setTimer(Math.max(0,S.time-(performance.now()-t0)/1000),S.time);if(i>=text.length)clearInterval(TM);},100);
+    if(speak&&TTS){try{TTS.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=1.1;const v=TTS.getVoices().find(v=>/ja/i.test(v.lang));if(v)u.voice=v;TTS.speak(u);}catch(e){}}
+    $('cpuEnd').onclick=()=>{if(TTS)try{TTS.cancel();}catch(e){}clearInterval(TM);cur.acc=text;cur.done=true;drawBoard();record(round,side,text,sec);};
+  };
+  $('cpuBtn').onclick=()=>run(true);$('cpuSkip').onclick=()=>run(false);
+}
+
+/* 結果 */
+function finish(){
+  if(TTS)try{TTS.cancel();}catch(e){}
+  const avg=side=>{const ss=B.speeches.filter(s=>s.side===side),o={};for(const [k] of CATS){const v=ss.map(s=>s.sc[k]).filter(x=>x!=null);o[k]=v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0;}return o;};
+  const A={pro:avg('pro'),con:avg('con')},tp=B.total.pro,tc=B.total.con;
+  $('winner').textContent=tp===tc?'引き分け':(tp>tc?S.names.pro:S.names.con)+' の勝ち!';
+  $('resTopic').textContent='議題: '+topicText();
+  const bar=(v,col)=>'<div class="bar"><i style="width:'+v+'%;background:'+col+'"></i></div>';
+  $('resTable').innerHTML='<tr><th>項目</th><th class="pro">'+esc(S.names.pro)+'</th><th class="con">'+esc(S.names.con)+'</th></tr>'+
+    CATS.map(([k,lab])=>'<tr><td>'+lab+'</td><td>'+A.pro[k]+bar(A.pro[k],'#d8432b')+'</td><td>'+A.con[k]+bar(A.con[k],'#3f7fd6')+'</td></tr>').join('')+
+    '<tr><td><b>合計(3ラウンド)</b></td><td><b>'+tp+'</b></td><td><b>'+tc+'</b></td></tr>';
+  const sides=S.mode==='cpu'?[B.cpuSide==='pro'?'con':'pro']:['pro','con'],TIP={amount:'持ち時間いっぱいまで話そう。理由をもう1つ足すと量が増える',ground:'「なぜなら」「例えば」を使って理由と具体例を言おう',struct:'「まず」「次に」「最後に」で順番に話すと伝わりやすい',rebut:'相手が使った言葉をそのまま拾って「〜とおっしゃいましたが」と返そう',clear:'「えーと」「あの」を減らそう。迷ったら一呼吸おいてから話す',time:'早く終わりすぎ。持ち時間の6割以上は使おう'};
+  $('tips').innerHTML=sides.map(sd=>{const a=A[sd];const k=CATS.map(c=>c[0]).sort((x,y)=>a[x]-a[y])[0];return '<li><b>'+esc(S.names[sd])+'</b>: '+TIP[k]+'</li>';}).join('');
+  $('logs').innerHTML=B.speeches.map(s=>'<div class="log"><b>第'+s.round+'ラウンド '+ROUNDS[s.round-1]+'・'+esc(S.names[s.side])+'('+s.sc.total+'点)</b>'+(esc(s.text)||'(発言なし)')+'</div>').join('');
+  show('result');
+}
+
+/* イベント */
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){const v=g.dataset.go;if(v==='cpu'||v==='two'){S.mode=v;renderSetup();show('setup');}else{if(TTS)try{TTS.cancel();}catch(err){}stopRec();clearInterval(TM);show(v);}return;}
+  const tp=e.target.closest('[data-topic]');if(tp){S.topic=+tp.dataset.topic;S.custom='';$('customTopic').value='';renderSetup();return;}
+  const sd=e.target.closest('[data-side]');if(sd){S.side=sd.dataset.side;renderSetup();return;}
+  const tm=e.target.closest('[data-time]');if(tm){S.time=+tm.dataset.time;renderSetup();return;}
+  const lv=e.target.closest('[data-level]');if(lv){S.level=+lv.dataset.level;renderSetup();return;}
+});
+$('customTopic').addEventListener('input',e=>{S.custom=e.target.value;for(const b of document.querySelectorAll('.topic'))b.classList.toggle('on',!S.custom.trim()&&+b.dataset.topic===S.topic);});
+$('startBtn').onclick=startBattle;
+$('handReady').onclick=()=>{const {round,side}=turnInfo(B.turn);humanTurn(round,side);};
+$('againBtn').onclick=startBattle;
+$('micInfo').textContent=SR?'このブラウザは音声の聞き取りに対応しています。最初に話すときにマイクの許可を求められます。':'このブラウザは音声の聞き取りに対応していません。文字入力で遊べます(スマホのSafariやChromeなら声で遊べます)。';
+if(TTS&&TTS.getVoices)TTS.getVoices();
+if(location.hash==='#test'){window.__S=S;window.__B=()=>B;window.__score=scoreSpeech;}
+}
+</script>
+</body>
+</html>
